@@ -1,3 +1,6 @@
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+
 plugins {
     id 'java-library'
     id 'org.jetbrains.kotlin.jvm'
@@ -114,6 +117,20 @@ apply from: "$rootDir/gradle/scripts/resources.gradle"
 apply from: "$rootDir/gradle/scripts/publishing.gradle"
 apply from: "$rootDir/gradle/scripts/spotless.gradle"
 apply from: "$rootDir/gradle/scripts/docs.gradle"
+
+def gtlhModpack = layout.projectDirectory.dir('../GTLH-Modpack')
+def runtimeJar = tasks.named('jar', Jar).flatMap { it.archiveFile }
+
+tasks.named('build') {
+    doLast {
+        if (gtlhModpack.asFile.isDirectory()) {
+            def modsDirectory = Files.createDirectories(gtlhModpack.dir('mods').asFile.toPath())
+            // Replace the previous GTLH build even when the upstream mod version changes.
+            Files.copy(runtimeJar.get().asFile.toPath(), modsDirectory.resolve('gtceu-gtlh.jar'),
+                    StandardCopyOption.REPLACE_EXISTING)
+        }
+    }
+}
 
 
 tasks.withType(JavaCompile).configureEach {
